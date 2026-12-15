@@ -301,11 +301,15 @@ fn write_test_file(slug: String, data: CanonicalData) {
   let exercise = kebab_to_snake(slug)
   let functions = functions_to_implement(data.cases)
   let test_cases = print_tests(slug, "", functions, data.cases)
+  let should_import = case string.contains(test_cases, "should.equal") {
+    True -> "import exercism/should\n"
+    False -> ""
+  }
 
   let content =
     "
   import exercism/test_runner
-  import <exercise>
+  <should_import>import <exercise>
 
   pub fn main() {
     test_runner.main()
@@ -313,8 +317,8 @@ fn write_test_file(slug: String, data: CanonicalData) {
 
   <test_cases>
   "
+    |> string.replace("<should_import>", should_import)
     |> string.replace("<exercise>", exercise)
-    |> string.replace("<comments>", comments)
     |> string.replace("<test_cases>", test_cases)
 
   let path =
@@ -393,13 +397,19 @@ fn print_test(
         |> string.join(", ")
       let expected = get_expected_value(function, functions, expected)
 
+      let body = case expected {
+        "True" | "False" ->
+          "let assert <expected> = <exercise>.<function>(<input>)"
+        _ -> "<exercise>.<function>(<input>)\n|> should.equal(<expected>)"
+      }
+
       "
       <comments>
       pub fn <test_name>_test(){
-        let assert <expected> = 
-	  <exercise>.<function>(<input>)
+        <body>
       }
       "
+      |> string.replace("<body>", body)
       |> string.replace("<comments>", comments)
       |> string.replace("<test_name>", test_name)
       |> string.replace("<exercise>", exercise)
