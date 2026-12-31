@@ -66,7 +66,10 @@ pub fn format_stack(f: Forth) -> String {
   |> string_tree.to_string
 }
 
-fn tokenise_word(word: String, rest: List(String)) -> #(ForthTok, List(String)) {
+fn tokenise_word(
+  word: String,
+  rest: List(String),
+) -> #(ForthTok, List(String)) {
   case word {
     ":" -> {
       let assert #([first_word, ..instructions], [_, ..rest]) =
